@@ -1,0 +1,54 @@
+.section-block {
+  padding: 3.5rem 0;
+}
+
+.section-title {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.section-lead {
+  margin: 0.5rem auto 0;
+  max-width: 560px;
+  text-align: center;
+  color: var(--color-text-gray);
+  font-size: 1rem;
+}
+
+.how-it-works__grid {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2.5rem;
+}
+
+@media (min-width: 768px) {
+  .how-it-works__grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.how-it-works__card {
+  padding: 1.5rem;
+  text-align: left;
+}
+
+.how-it-works__icon {
+  font-size: 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.how-it-works__card-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  color: var(--color-text-dark);
+}
+
+.how-it-works__card-text {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-gray);
+  line-height: 1.55;
+}

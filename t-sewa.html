@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>T-Sewa – Factory Logistics</title>
+  <!-- Inter font (professional typography) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS via CDN (no build step) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: { 50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a' },
+            navy: { 50: '#eff6ff', 100: '#dbeafe', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a8a', 950: '#172554' }
+          },
+          boxShadow: { glass: '0 8px 32px rgba(15, 118, 110, 0.12)' }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* --- Custom: glass cards + smooth transitions --- */
+    .glass {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+    }
+    .glass-dark {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .hero-gradient {
+      background: linear-gradient(135deg, #0f766e 0%, #1e40af 45%, #0d9488 100%);
+    }
+    .btn-primary {
+      @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold text-white shadow-lg transition-all duration-300;
+      background: linear-gradient(135deg, #0d9488, #2563eb);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(13, 148, 136, 0.35);
+    }
+    .card-hover {
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(30, 64, 175, 0.12);
+    }
+    #map-pin {
+      transition: left 0.8s ease, top 0.8s ease;
+    }
+    @keyframes spin-slow {
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+      animation: spin-slow 0.9s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 font-sans text-slate-800 antialiased">
+  <!-- ================= STRUCTURE =================
+       Root SPA: hash routing (#/, #/register, #/login, #/dashboard)
+       Sections toggled by JS. No backend — localStorage only.
+  ================================================== -->
+
+  <div id="toast-root" class="fixed right-4 top-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ---------- PUBLIC: NAV (shown on non-dashboard pages) ---------- -->
+  <header id="public-nav" class="sticky top-0 z-50 hidden border-b border-white/20 bg-white/80 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+      <a href="#/" class="flex items-center gap-2 text-lg font-bold text-slate-900 transition hover:opacity-80">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-navy-800 text-white shadow-md" aria-hidden="true">
+          <!-- Truck logo icon -->
+          <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h8m-8 4h5m-9 4h2m0 0v2a1 1 0 001 1h1m-4-3h12l3-6H6m0 0L3 7m3 0v4"/><rect x="3" y="7" width="16" height="10" rx="1"/></svg>
+        </span>
+        T-Sewa
+      </a>
+      <nav class="flex items-center gap-2 sm:gap-3">
+        <a href="#/login" class="rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100">Factory Login</a>
+        <a href="#/register" class="btn-primary rounded-xl px-4 py-2 text-sm">Factory Register</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ---------- DASHBOARD SHELL ---------- -->
+  <div id="dashboard-shell" class="hidden min-h-screen bg-gradient-to-br from-slate-100 via-teal-50/40 to-blue-50/50">
+    <div class="flex min-h-screen">
+      <!-- Sidebar (desktop) -->
+      <aside class="hidden w-64 flex-shrink-0 flex-col border-r border-white/60 bg-white/70 backdrop-blur-lg lg:flex">
+        <div class="flex items-center gap-2 border-b border-slate-100 px-5 py-4">
+          <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-navy-800 text-white shadow-md">
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h8m-8 4h5M5 17h2v2a1 1 0 001 1h1m-4-3h12l3-6H6m0 0L3 7m3 0v4"/></svg>
+          </span>
+          <span class="font-bold text-slate-900">T-Sewa</span>
+        </div>
+        <nav class="flex flex-col gap-1 p-3 text-sm font-medium">
+          <button type="button" data-dash-tab="overview" class="dash-nav flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-slate-600 transition hover:bg-teal-50 hover:text-brand-800">Dashboard</button>
+          <button type="button" data-dash-tab="book" class="dash-nav flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-slate-600 transition hover:bg-teal-50 hover:text-brand-800">Book Truck</button>
+          <button type="button" data-dash-tab="history" class="dash-nav flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-slate-600 transition hover:bg-teal-50 hover:text-brand-800">Booking History</button>
+          <button type="button" data-dash-tab="profile" class="dash-nav flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-slate-600 transition hover:bg-teal-50 hover:text-brand-800">Profile</button>
+        </nav>
+        <div class="mt-auto border-t border-slate-100 p-4">
+          <button type="button" id="btn-logout" class="w-full rounded-xl border border-slate-200 py-2 text-sm font-medium text-slate-600 transition hover:bg-red-50 hover:text-red-700">Log out</button>
+        </div>
+      </aside>
+      <div class="flex min-w-0 flex-1 flex-col">
+        <!-- Top bar mobile + desktop -->
+        <header class="flex items-center justify-between border-b border-white/60 bg-white/80 px-4 py-3 backdrop-blur-md lg:px-8">
+          <div class="flex items-center gap-3">
+            <button type="button" id="mobile-menu-btn" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Menu">
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <h1 class="truncate text-lg font-bold text-slate-900 lg:text-xl" id="dash-title">Dashboard</h1>
+          </div>
+          <span class="hidden text-sm text-slate-500 sm:block" id="dash-factory-tag"></span>
+        </header>
+        <!-- Mobile drawer -->
+        <div id="mobile-drawer" class="fixed inset-0 z-40 hidden lg:hidden">
+          <div class="absolute inset-0 bg-slate-900/40" data-close-drawer></div>
+          <div class="absolute left-0 top-0 flex h-full w-72 flex-col bg-white shadow-xl">
+            <div class="flex items-center justify-between border-b px-4 py-3">
+              <span class="font-bold">Menu</span>
+              <button type="button" class="rounded-lg p-2 hover:bg-slate-100" data-close-drawer aria-label="Close">✕</button>
+            </div>
+            <nav class="flex flex-col gap-1 p-3">
+              <button type="button" data-dash-tab="overview" class="m-dash-nav rounded-xl px-3 py-3 text-left font-medium text-slate-700 hover:bg-teal-50">Dashboard</button>
+              <button type="button" data-dash-tab="book" class="m-dash-nav rounded-xl px-3 py-3 text-left font-medium text-slate-700 hover:bg-teal-50">Book Truck</button>
+              <button type="button" data-dash-tab="history" class="m-dash-nav rounded-xl px-3 py-3 text-left font-medium text-slate-700 hover:bg-teal-50">Booking History</button>
+              <button type="button" data-dash-tab="profile" class="m-dash-nav rounded-xl px-3 py-3 text-left font-medium text-slate-700 hover:bg-teal-50">Profile</button>
+              <button type="button" id="m-btn-logout" class="mt-4 rounded-xl border border-slate-200 py-2 text-center text-red-600">Log out</button>
+            </nav>
+          </div>
+        </div>
+        <main class="flex-1 overflow-auto p-4 lg:p-8" id="dashboard-main"></main>
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------- PAGE: HOME ---------- -->
+  <div id="page-home" class="hidden">
+    <!-- Hero -->
+    <section class="hero-gradient relative overflow-hidden text-white">
+      <div class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-3xl"></div>
+      <div class="pointer-events-none absolute bottom-0 left-0 h-64 w-64 rounded-full bg-teal-300/20 blur-3xl"></div>
+      <div class="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 lg:grid-cols-2 lg:items-center lg:py-24">
+        <div>
+          <p class="mb-3 text-sm font-semibold uppercase tracking-widest text-teal-100">Factories · India</p>
+          <h1 class="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">T-Sewa – Seamless Factory Logistics</h1>
+          <p class="mt-4 max-w-xl text-lg text-teal-50/95">Book trucks instantly, track in real-time, stop relying on brokers</p>
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href="#/register" class="rounded-xl bg-white px-6 py-3 font-semibold text-brand-800 shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl">Factory Register</a>
+            <a href="#/login" class="rounded-xl border-2 border-white/40 bg-white/10 px-6 py-3 font-semibold backdrop-blur transition hover:bg-white/20">Factory Login</a>
+          </div>
+        </div>
+        <div class="relative">
+          <!-- High-quality logistics image (Unsplash) -->
+          <div class="glass-dark overflow-hidden rounded-3xl shadow-2xl ring-1 ring-white/20">
+            <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=800&q=80" alt="Commercial trucks at a logistics hub" class="h-64 w-full object-cover opacity-95 sm:h-80 lg:h-96" loading="lazy" />
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent"></div>
+            <p class="absolute bottom-4 left-4 right-4 text-sm text-slate-200">Trusted movement from plant to port — visibility at every mile.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="mx-auto max-w-6xl px-4 py-16">
+      <h2 class="text-center text-3xl font-bold text-slate-900">How It Works</h2>
+      <p class="mx-auto mt-2 max-w-2xl text-center text-slate-600">Three simple steps from signup to live tracking.</p>
+      <div class="mt-12 grid gap-6 md:grid-cols-3">
+        <div class="glass card-hover rounded-2xl p-6 shadow-glass">
+          <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-100 text-xl font-bold text-brand-800">1</div>
+          <h3 class="text-lg font-bold text-slate-900">Register</h3>
+          <p class="mt-2 text-slate-600">Create your factory profile with GSTIN and preferred truck types.</p>
+        </div>
+        <div class="glass card-hover rounded-2xl p-6 shadow-glass">
+          <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-navy-100 text-xl font-bold text-navy-800">2</div>
+          <h3 class="text-lg font-bold text-slate-900">Request Truck</h3>
+          <p class="mt-2 text-slate-600">Enter pickup, drop, timing, and load — matched to verified drivers via our network.</p>
+        </div>
+        <div class="glass card-hover rounded-2xl p-6 shadow-glass">
+          <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-100 text-xl font-bold text-teal-800">3</div>
+          <h3 class="text-lg font-bold text-slate-900">Track Live</h3>
+          <p class="mt-2 text-slate-600">Monitor movement and ETA from your dashboard — no phone-tag with middlemen.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- For drivers -->
+    <section class="border-y border-slate-200/80 bg-gradient-to-r from-slate-100 to-teal-50/60 py-16">
+      <div class="mx-auto flex max-w-6xl flex-col items-center gap-8 px-4 md:flex-row md:justify-between">
+        <div class="max-w-lg">
+          <h2 class="text-3xl font-bold text-slate-900">For Drivers</h2>
+          <p class="mt-3 text-slate-600">Drivers use the <strong class="text-slate-800">T-Sewa Driver App</strong> (separate mobile application) to accept loads, navigate routes, and share live location with factories.</p>
+          <p class="mt-2 text-sm text-slate-500">This website is built exclusively for factory partners.</p>
+        </div>
+        <div class="glass flex flex-col items-center rounded-2xl p-6 shadow-glass">
+          <div class="rounded-xl border-2 border-dashed border-slate-300 bg-white p-4 text-center">
+            <div class="mx-auto h-32 w-32 rounded-lg bg-slate-100" style="background-image:url('https://api.qrserver.com/v1/create-qr-code/?size=128x128&data=https%3A%2F%2Ft-sewa.example%2Fdriver-app');background-size:cover"></div>
+            <p class="mt-2 text-xs font-medium text-slate-500">Scan to download (demo)</p>
+          </div>
+          <a href="#" class="mt-4 text-sm font-semibold text-brand-700 underline-offset-2 hover:underline">Mock Play Store link</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why T-Sewa -->
+    <section class="mx-auto max-w-6xl px-4 py-16">
+      <h2 class="text-center text-3xl font-bold text-slate-900">Why T-Sewa</h2>
+      <div class="mt-10 grid gap-6 sm:grid-cols-3">
+        <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm card-hover">
+          <h3 class="font-bold text-brand-800">Reliability</h3>
+          <p class="mt-2 text-slate-600">Structured dispatch and status updates reduce uncertainty on critical shipments.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm card-hover">
+          <h3 class="font-bold text-navy-800">Cost saving</h3>
+          <p class="mt-2 text-slate-600">Transparent pricing and fewer broker layers help you plan transport spend better.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm card-hover">
+          <h3 class="font-bold text-teal-800">Real-time tracking</h3>
+          <p class="mt-2 text-slate-600">Live map and ETA keep your ops team aligned without chasing phone updates.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="bg-navy-950 py-14 text-white">
+      <div class="mx-auto grid max-w-6xl gap-8 px-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="text-center">
+          <p class="text-4xl font-extrabold text-teal-300">500+</p>
+          <p class="mt-1 text-sm text-slate-300">Loads delivered</p>
+        </div>
+        <div class="text-center">
+          <p class="text-4xl font-extrabold text-teal-300">120+</p>
+          <p class="mt-1 text-sm text-slate-300">Factory partners</p>
+        </div>
+        <div class="text-center">
+          <p class="text-4xl font-extrabold text-teal-300">98%</p>
+          <p class="mt-1 text-sm text-slate-300">On-time arrivals</p>
+        </div>
+        <div class="text-center">
+          <p class="text-4xl font-extrabold text-teal-300">24/7</p>
+          <p class="mt-1 text-sm text-slate-300">Support desk</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white">
+      <div class="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-12 md:flex-row md:justify-between">
+        <div>
+          <div class="flex items-center gap-2 font-bold text-slate-900">
+            <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-navy-800 text-white">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M8 7h8M5 17h2v2h1m-4-3h12l3-6H6L3 7"/></svg>
+            </span>
+            T-Sewa
+          </div>
+          <p class="mt-2 max-w-xs text-sm text-slate-500">Middle-mile logistics made simple for Indian factories.</p>
+        </div>
+        <div>
+          <p class="font-semibold text-slate-900">Contact</p>
+          <p class="mt-2 text-sm text-slate-600">hello@t-sewa.com</p>
+          <p class="text-sm text-slate-600">+91 1800-TS-SEWA</p>
+        </div>
+        <div>
+          <p class="font-semibold text-slate-900">Follow</p>
+          <div class="mt-3 flex gap-3">
+            <a href="#" class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-brand-100 hover:text-brand-800" aria-label="LinkedIn">
+              <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M4.98 3.5C4.98 4.88 3.86 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1 4.98 2.12 4.98 3.5zM.5 8h4V24h-4V8zm7.5 0h3.8v2.2h.1c.5-1 1.8-2.2 3.8-2.2 4 0 4.8 2.6 4.8 6V24h-4v-6.7c0-1.6 0-3.7-2.2-3.7-2.2 0-2.5 1.7-2.5 3.5V24h-4V8z"/></svg>
+            </a>
+            <a href="#" class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-brand-100 hover:text-brand-800" aria-label="Twitter">
+              <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </a>
+            <a href="#" class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition hover:bg-brand-100 hover:text-brand-800" aria-label="YouTube">
+              <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.7 31.7 0 0 0 0 12a31.7 31.7 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1 31.7 31.7 0 0 0 .5-5.8 31.7 31.7 0 0 0-.5-5.8zM9.75 15.02V8.98L15.5 12l-5.75 3.02z"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="border-t border-slate-100 py-4 text-center text-xs text-slate-400">© 2026 T-Sewa Logistics Pvt. Ltd. All rights reserved.</div>
+    </footer>
+  </div>
+
+  <!-- ---------- PAGE: REGISTER ---------- -->
+  <div id="page-register" class="hidden mx-auto max-w-lg px-4 py-12">
+    <div class="glass rounded-3xl p-8 shadow-glass">
+      <h1 class="text-2xl font-bold text-slate-900">Factory Register</h1>
+      <p class="mt-1 text-sm text-slate-600">Join T-Sewa to book and track trucks in one place.</p>
+      <form id="form-register" class="mt-6 space-y-4">
+        <div>
+          <label class="text-sm font-medium text-slate-700" for="reg-name">Factory Name</label>
+          <input id="reg-name" name="factoryName" required class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none ring-brand-500/30 focus:ring-2" />
+        </div>
+        <div>
+          <label class="text-sm font-medium text-slate-700" for="reg-gstin">GSTIN</label>
+          <input id="reg-gstin" name="gstin" required class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30" />
+        </div>
+        <div>
+          <label class="text-sm font-medium text-slate-700" for="reg-email">Email</label>
+          <input id="reg-email" type="email" name="email" required class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30" />
+        </div>
+        <div>
+          <label class="text-sm font-medium text-slate-700" for="reg-phone">Phone</label>
+          <input id="reg-phone" name="phone" required class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30" />
+        </div>
+        <div>
+          <label class="text-sm font-medium text-slate-700" for="reg-password">Password</label>
+          <input id="reg-password" type="password" name="password" required minlength="4" class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30" />
+        </div>
+        <div>
+          <label class="text-sm font-medium text-slate-700" for="reg-address">Address</label>
+          <textarea id="reg-address" name="address" required rows="2" class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30"></textarea>
+        </div>
+        <div>
+          <label class="text-sm font-medium text-slate-700" for="reg-truck">Preferred Truck Types</label>
+          <select id="reg-truck" name="preferredTruckTypes" class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30">
+            <option>10 Wheeler</option>
+            <option>12 Wheeler</option>
+            <option>Container 20ft</option>
+            <option>Container 40ft</option>
+            <option>Tipper</option>
+            <option>Mini Truck</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary w-full rounded-xl">Create account</button>
+      </form>
+      <p class="mt-4 text-center text-sm text-slate-600">Already registered? <a href="#/login" class="font-semibold text-brand-700 hover:underline">Factory Login</a></p>
+    </div>
+  </div>
+
+  <!-- ---------- PAGE: LOGIN ---------- -->
+  <div id="page-login" class="hidden mx-auto max-w-md px-4 py-16">
+    <div class="glass rounded-3xl p-8 shadow-glass">
+      <h1 class="text-2xl font-bold text-slate-900">Factory Login</h1>
+      <p class="mt-1 text-sm text-slate-600">Access your booking dashboard.</p>
+      <form id="form-login" class="mt-6 space-y-4">
+        <div>
+          <label class="text-sm font-medium text-slate-700" for="login-email">Email</label>
+          <input id="login-email" type="email" required class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30" />
+        </div>
+        <div>
+          <label class="text-sm font-medium text-slate-700" for="login-password">Password</label>
+          <input id="login-password" type="password" required class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30" />
+        </div>
+        <button type="submit" id="btn-login-submit" class="btn-primary relative w-full overflow-hidden rounded-xl">
+          <span id="login-btn-text">Sign in</span>
+          <span id="login-spinner" class="absolute inset-0 hidden flex items-center justify-center bg-gradient-to-r from-brand-600 to-navy-700">
+            <svg class="h-6 w-6 animate-spin-slow text-white" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+          </span>
+        </button>
+      </form>
+      <p class="mt-4 text-center text-sm text-slate-600">New factory? <a href="#/register" class="font-semibold text-brand-700 hover:underline">Register</a></p>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * T-Sewa SPA — structure:
+     * 1. Storage keys + helpers
+     * 2. Toast + navigation
+     * 3. Auth (register/login/logout) + sample bookings seed
+     * 4. Dashboard render (overview / book / history / profile)
+     * 5. Live map simulation (setInterval)
+     */
+    const K_FACTORIES = 'tsewa_registered_factories';
+    const K_BOOKINGS = 'tsewa_bookings';
+    const K_SESSION = 'tsewa_session';
+
+    const TRUCK_TYPES = ['10 Wheeler', '12 Wheeler', 'Container 20ft', 'Container 40ft', 'Tipper', 'Mini Truck'];
+
+    function uid() {
+      return 'bk_' + Math.random().toString(36).slice(2, 11) + Date.now().toString(36);
+    }
+
+    function loadFactories() {
+      try { return JSON.parse(localStorage.getItem(K_FACTORIES) || '[]'); } catch { return []; }
+    }
+    function saveFactories(list) {
+      localStorage.setItem(K_FACTORIES, JSON.stringify(list));
+    }
+    function loadBookings() {
+      try { return JSON.parse(localStorage.getItem(K_BOOKINGS) || '[]'); } catch { return []; }
+    }
+    function saveBookings(list) {
+      localStorage.setItem(K_BOOKINGS, JSON.stringify(list));
+    }
+    function getSession() {
+      try { return JSON.parse(localStorage.getItem(K_SESSION) || 'null'); } catch { return null; }
+    }
+    function setSession(email) {
+      if (!email) localStorage.removeItem(K_SESSION);
+      else localStorage.setItem(K_SESSION, JSON.stringify({ email }));
+    }
+
+    function getFactoryByEmail(email) {
+      return loadFactories().find((f) => f.email.toLowerCase() === email.toLowerCase());
+    }
+
+    /** Demo seed: 1–2 bookings for a newly registered factory */
+    function sampleBookingsForFactory(factory) {
+      const id = factory.id;
+      const now = Date.now();
+      return [
+        {
+          id: uid(),
+          factoryId: id,
+          pickup: 'Bhiwandi, MH',
+          drop: 'JNPT, Navi Mumbai',
+          dateTime: new Date(now - 86400000 * 5).toISOString().slice(0, 16),
+          truckType: factory.preferredTruckTypes || 'Container 40ft',
+          weight: '22',
+          status: 'completed',
+          driverName: 'Rajesh Kumar',
+          driverPhone: '+91 98765 43210',
+          createdAt: now - 86400000 * 6,
+        },
+        {
+          id: uid(),
+          factoryId: id,
+          pickup: factory.address?.split(',')[0] || 'Plant Gate',
+          drop: 'Pune ICD',
+          dateTime: new Date(now + 3600000).toISOString().slice(0, 16),
+          truckType: '10 Wheeler',
+          weight: '15',
+          status: 'in-transit',
+          driverName: 'Amit Singh',
+          driverPhone: '+91 91234 56789',
+          createdAt: now - 3600000,
+        },
+      ];
+    }
+
+    function toast(message, type) {
+      const root = document.getElementById('toast-root');
+      const el = document.createElement('div');
+      el.className =
+        'pointer-events-auto flex max-w-sm items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium shadow-lg transition ' +
+        (type === 'error' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white');
+      el.textContent = message;
+      root.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    /* ---------- Routing ---------- */
+    function getRoute() {
+      const h = (location.hash || '#/').replace(/^#/, '') || '/';
+      if (h.startsWith('/dashboard')) return { name: 'dashboard', tab: h.split('/')[2] || 'overview' };
+      if (h === '/register') return { name: 'register' };
+      if (h === '/login') return { name: 'login' };
+      return { name: 'home' };
+    }
+
+    let mapTimer = null;
+    let mapLat = 45;
+    let mapLng = 50;
+
+    function stopMapSim() {
+      if (mapTimer) clearInterval(mapTimer);
+      mapTimer = null;
+    }
+
+    function startMapSim() {
+      stopMapSim();
+      const pin = document.getElementById('map-pin');
+      const coordEl = document.getElementById('map-coords');
+      const etaEl = document.getElementById('map-eta');
+      if (!pin) return;
+      mapTimer = setInterval(() => {
+        mapLat += (Math.random() - 0.5) * 8;
+        mapLng += (Math.random() - 0.5) * 8;
+        mapLat = Math.min(88, Math.max(8, mapLat));
+        mapLng = Math.min(88, Math.max(8, mapLng));
+        pin.style.left = mapLat + '%';
+        pin.style.top = mapLng + '%';
+        if (coordEl) coordEl.textContent = (19.0 + mapLat / 200).toFixed(4) + '°N, ' + (72.8 + mapLng / 200).toFixed(4) + '°E';
+        if (etaEl) {
+          const m = 18 + Math.floor(Math.random() * 25);
+          etaEl.textContent = m + ' min';
+        }
+      }, 3500);
+    }
+
+    function showPages(route) {
+      const pub = document.getElementById('public-nav');
+      const home = document.getElementById('page-home');
+      const reg = document.getElementById('page-register');
+      const log = document.getElementById('page-login');
+      const dash = document.getElementById('dashboard-shell');
+      [home, reg, log, dash].forEach((el) => el.classList.add('hidden'));
+      stopMapSim();
+      if (route.name === 'dashboard') {
+        dash.classList.remove('hidden');
+        pub.classList.add('hidden');
+        renderDashboard(route.tab);
+        return;
+      }
+      pub.classList.remove('hidden');
+      if (route.name === 'home') home.classList.remove('hidden');
+      if (route.name === 'register') reg.classList.remove('hidden');
+      if (route.name === 'login') log.classList.remove('hidden');
+    }
+
+    function navigate() {
+      const route = getRoute();
+      const session = getSession();
+      if (route.name === 'dashboard' && !session) {
+        location.hash = '#/login';
+        toast('Please log in to access the dashboard.', 'error');
+        return;
+      }
+      showPages(route);
+    }
+
+    window.addEventListener('hashchange', navigate);
+
+    /* ---------- Dashboard ---------- */
+    let currentDashTab = 'overview';
+
+    function factoryBookings(email) {
+      const f = getFactoryByEmail(email);
+      if (!f) return [];
+      return loadBookings().filter((b) => b.factoryId === f.id);
+    }
+
+    function statsFor(email) {
+      const list = factoryBookings(email);
+      const total = list.length;
+      const active = list.filter((b) => b.status === 'active' || b.status === 'in-transit').length;
+      const spent = list.filter((b) => b.status === 'completed').length * 18500 + list.length * 3200;
+      return { total, active, spent };
+    }
+
+    function renderDashboard(tab) {
+      const session = getSession();
+      const email = session && session.email;
+      const factory = getFactoryByEmail(email);
+      if (!factory) {
+        setSession(null);
+        location.hash = '#/login';
+        return;
+      }
+      currentDashTab = ['overview', 'book', 'history', 'profile'].includes(tab) ? tab : 'overview';
+      location.hash = '#/dashboard/' + currentDashTab;
+
+      document.querySelectorAll('.dash-nav, .m-dash-nav').forEach((btn) => {
+        const t = btn.getAttribute('data-dash-tab');
+        const on = t === currentDashTab;
+        btn.classList.toggle('bg-teal-100', on);
+        btn.classList.toggle('text-brand-900', on);
+        btn.classList.toggle('font-semibold', on);
+      });
+
+      const titles = { overview: 'Dashboard', book: 'Book Truck', history: 'Booking History', profile: 'Profile' };
+      document.getElementById('dash-title').textContent = titles[currentDashTab];
+      document.getElementById('dash-factory-tag').textContent = factory.factoryName;
+
+      const main = document.getElementById('dashboard-main');
+      const s = statsFor(email);
+      const bookings = factoryBookings(email).sort((a, b) => b.createdAt - a.createdAt);
+      const inTransit = bookings.find((b) => b.status === 'in-transit');
+
+      if (currentDashTab === 'overview') {
+        main.innerHTML = `
+          <p class="mb-6 text-lg text-slate-700">Welcome, <span class="font-bold text-slate-900">${escapeHtml(factory.factoryName)}</span></p>
+          <div class="mb-8 grid gap-4 sm:grid-cols-3">
+            <div class="glass card-hover rounded-2xl p-5 shadow-glass">
+              <p class="text-sm font-medium text-slate-500">Total Trips</p>
+              <p class="mt-1 text-3xl font-bold text-brand-800">${s.total}</p>
+            </div>
+            <div class="glass card-hover rounded-2xl p-5 shadow-glass">
+              <p class="text-sm font-medium text-slate-500">Active Bookings</p>
+              <p class="mt-1 text-3xl font-bold text-navy-800">${s.active}</p>
+            </div>
+            <div class="glass card-hover rounded-2xl p-5 shadow-glass">
+              <p class="text-sm font-medium text-slate-500">Money Spent (mock)</p>
+              <p class="mt-1 text-2xl font-bold text-teal-800">₹${s.spent.toLocaleString('en-IN')}</p>
+            </div>
+          </div>
+          <div class="grid gap-6 lg:grid-cols-2">
+            <div class="glass rounded-2xl p-5 shadow-glass">
+              <h2 class="text-lg font-bold text-slate-900">Live tracking (simulated)</h2>
+              <p class="mt-1 text-sm text-slate-600">Driver position updates every few seconds — demo only.</p>
+              <div id="map-wrap" class="relative mt-4 h-64 overflow-hidden rounded-xl border border-slate-200 bg-slate-200 shadow-inner">
+                <img src="https://images.unsplash.com/photo-1524661135-423995f22d0b?w=800&q=60" alt="Map style background" class="h-full w-full object-cover opacity-90" />
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-900/30 to-transparent"></div>
+                <div id="map-pin" class="absolute flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-red-500 text-white shadow-lg" style="left:45%;top:50%">
+                  <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
+                </div>
+              </div>
+              <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                <div class="rounded-xl bg-white/80 p-3 text-sm">
+                  <p class="text-slate-500">Driver</p>
+                  <p class="font-semibold text-slate-900">${escapeHtml(inTransit ? inTransit.driverName : 'Demo — Ravi Patil')}</p>
+                  <p class="text-brand-800">${escapeHtml(inTransit ? inTransit.driverPhone : '+91 99887 76655')}</p>
+                </div>
+                <div class="rounded-xl bg-white/80 p-3 text-sm">
+                  <p class="text-slate-500">ETA (mock)</p>
+                  <p id="map-eta" class="text-2xl font-bold text-navy-800">24 min</p>
+                  <p id="map-coords" class="text-xs text-slate-500">19.0760°N, 72.8777°E</p>
+                </div>
+              </div>
+            </div>
+            <div class="glass rounded-2xl p-5 shadow-glass">
+              <h2 class="text-lg font-bold text-slate-900">Quick actions</h2>
+              <p class="mt-2 text-sm text-slate-600">Create a new booking or review completed trips.</p>
+              <div class="mt-6 flex flex-col gap-3">
+                <button type="button" data-go-tab="book" class="rounded-xl bg-gradient-to-r from-brand-600 to-navy-700 px-4 py-3 font-semibold text-white shadow-md transition hover:-translate-y-0.5">Book a truck</button>
+                <button type="button" data-go-tab="history" class="rounded-xl border border-slate-200 bg-white px-4 py-3 font-semibold text-slate-800 transition hover:bg-slate-50">View booking history</button>
+              </div>
+            </div>
+          </div>`;
+        main.querySelectorAll('[data-go-tab]').forEach((b) =>
+          b.addEventListener('click', () => {
+            location.hash = '#/dashboard/' + b.getAttribute('data-go-tab');
+          })
+        );
+        startMapSim();
+      } else if (currentDashTab === 'book') {
+        main.innerHTML = `
+          <div class="glass mx-auto max-w-2xl rounded-2xl p-6 shadow-glass">
+            <h2 class="text-xl font-bold text-slate-900">Book a truck</h2>
+            <form id="form-book" class="mt-4 space-y-4">
+              <div>
+                <label class="text-sm font-medium text-slate-700">Pickup location</label>
+                <input name="pickup" required class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30" />
+              </div>
+              <div>
+                <label class="text-sm font-medium text-slate-700">Drop location</label>
+                <input name="drop" required class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30" />
+              </div>
+              <div>
+                <label class="text-sm font-medium text-slate-700">Date & time</label>
+                <input name="dateTime" type="datetime-local" required class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30" />
+              </div>
+              <div>
+                <label class="text-sm font-medium text-slate-700">Truck type</label>
+                <select name="truckType" class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30">
+                  ${TRUCK_TYPES.map((t) => `<option>${escapeHtml(t)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="text-sm font-medium text-slate-700">Load weight (tonnes)</label>
+                <input name="weight" type="number" step="0.1" min="0.5" required class="mt-1 w-full rounded-xl border border-slate-200 px-4 py-2.5 outline-none focus:ring-2 focus:ring-brand-500/30" />
+              </div>
+              <button type="submit" class="btn-primary w-full rounded-xl">Confirm booking</button>
+            </form>
+          </div>`;
+        document.getElementById('form-book').onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const statuses = ['active', 'in-transit', 'completed'];
+          const status = statuses[Math.floor(Math.random() * statuses.length)];
+          const drivers = [
+            { name: 'Vikram Desai', phone: '+91 98111 22334' },
+            { name: 'Sunil Mehra', phone: '+91 97000 11223' },
+            { name: 'Mohammed Irfan', phone: '+91 94444 55666' },
+          ];
+          const d = drivers[Math.floor(Math.random() * drivers.length)];
+          const booking = {
+            id: uid(),
+            factoryId: factory.id,
+            pickup: fd.get('pickup'),
+            drop: fd.get('drop'),
+            dateTime: fd.get('dateTime'),
+            truckType: fd.get('truckType'),
+            weight: String(fd.get('weight')),
+            status,
+            driverName: status === 'active' ? '—' : d.name,
+            driverPhone: status === 'active' ? '—' : d.phone,
+            createdAt: Date.now(),
+          };
+          const all = loadBookings();
+          all.push(booking);
+          saveBookings(all);
+          toast('Booking confirmed! Status: ' + status.replace('-', ' '), 'ok');
+          location.hash = '#/dashboard/history';
+        };
+      } else if (currentDashTab === 'history') {
+        const rows = bookings
+          .map(
+            (b) => `
+          <tr class="border-b border-slate-100 hover:bg-teal-50/50">
+            <td class="px-3 py-3 text-sm">${escapeHtml(new Date(b.dateTime).toLocaleString())}</td>
+            <td class="px-3 py-3 text-sm">${escapeHtml(b.pickup)} → ${escapeHtml(b.drop)}</td>
+            <td class="px-3 py-3 text-sm">${escapeHtml(b.truckType)}</td>
+            <td class="px-3 py-3"><span class="rounded-full px-2 py-0.5 text-xs font-semibold ${statusClass(b.status)}">${escapeHtml(b.status)}</span></td>
+            <td class="px-3 py-3 text-sm">${escapeHtml(b.status === 'completed' || b.status === 'in-transit' ? b.driverName : '—')}</td>
+          </tr>`
+          )
+          .join('');
+        main.innerHTML = `
+          <div class="glass overflow-hidden rounded-2xl shadow-glass">
+            <div class="border-b border-slate-100 px-4 py-4">
+              <h2 class="text-lg font-bold text-slate-900">Booking history</h2>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[640px] text-left">
+                <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+                  <tr>
+                    <th class="px-3 py-3">Date</th>
+                    <th class="px-3 py-3">Route</th>
+                    <th class="px-3 py-3">Truck</th>
+                    <th class="px-3 py-3">Status</th>
+                    <th class="px-3 py-3">Driver</th>
+                  </tr>
+                </thead>
+                <tbody>${rows || '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No bookings yet.</td></tr>'}</tbody>
+              </table>
+            </div>
+          </div>`;
+      } else if (currentDashTab === 'profile') {
+        main.innerHTML = `
+          <div class="mx-auto grid max-w-3xl gap-6 lg:grid-cols-2">
+            <div class="glass rounded-2xl p-6 shadow-glass">
+              <h2 class="text-lg font-bold text-slate-900">Factory details</h2>
+              <form id="form-profile" class="mt-4 space-y-3">
+                <div><label class="text-xs font-medium text-slate-600">Factory name</label><input name="factoryName" value="${escapeHtml(factory.factoryName)}" class="mt-0.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" /></div>
+                <div><label class="text-xs font-medium text-slate-600">GSTIN</label><input name="gstin" value="${escapeHtml(factory.gstin)}" class="mt-0.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" /></div>
+                <div><label class="text-xs font-medium text-slate-600">Email</label><input name="email" value="${escapeHtml(factory.email)}" readonly class="mt-0.5 w-full rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-sm text-slate-500" /></div>
+                <div><label class="text-xs font-medium text-slate-600">Phone</label><input name="phone" value="${escapeHtml(factory.phone)}" class="mt-0.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" /></div>
+                <div><label class="text-xs font-medium text-slate-600">Address</label><textarea name="address" rows="2" class="mt-0.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">${escapeHtml(factory.address)}</textarea></div>
+                <div><label class="text-xs font-medium text-slate-600">Preferred truck types</label>
+                  <select name="preferredTruckTypes" class="mt-0.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm">
+                    ${TRUCK_TYPES.map((t) => `<option ${factory.preferredTruckTypes === t ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}
+                  </select>
+                </div>
+                <button type="submit" class="mt-2 w-full rounded-xl bg-brand-600 py-2.5 font-semibold text-white transition hover:bg-brand-700">Save changes</button>
+              </form>
+            </div>
+            <div class="glass rounded-2xl p-6 shadow-glass">
+              <h2 class="text-lg font-bold text-slate-900">Change password (mock)</h2>
+              <p class="mt-1 text-xs text-slate-500">No server — this only shows a success toast.</p>
+              <form id="form-password" class="mt-4 space-y-3">
+                <input type="password" placeholder="Current password" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                <input type="password" placeholder="New password" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                <button type="submit" class="w-full rounded-xl border border-slate-200 py-2.5 font-semibold text-slate-800 transition hover:bg-slate-50">Update password</button>
+              </form>
+            </div>
+          </div>`;
+        document.getElementById('form-profile').onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const list = loadFactories();
+          const idx = list.findIndex((f) => f.id === factory.id);
+          if (idx === -1) return;
+          list[idx] = {
+            ...list[idx],
+            factoryName: fd.get('factoryName'),
+            gstin: fd.get('gstin'),
+            phone: fd.get('phone'),
+            address: fd.get('address'),
+            preferredTruckTypes: fd.get('preferredTruckTypes'),
+          };
+          saveFactories(list);
+          toast('Profile updated.', 'ok');
+          renderDashboard('profile');
+        };
+        document.getElementById('form-password').onsubmit = (e) => {
+          e.preventDefault();
+          toast('Password updated (demo).', 'ok');
+          e.target.reset();
+        };
+      }
+    }
+
+    function statusClass(st) {
+      if (st === 'completed') return 'bg-emerald-100 text-emerald-800';
+      if (st === 'in-transit') return 'bg-amber-100 text-amber-800';
+      return 'bg-sky-100 text-sky-800';
+    }
+
+    function escapeHtml(s) {
+      if (s == null) return '';
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ---------- Forms: register / login ---------- */
+    document.getElementById('form-register').onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const email = fd.get('email').trim();
+      if (getFactoryByEmail(email)) {
+        toast('An account with this email already exists.', 'error');
+        return;
+      }
+      const factory = {
+        id: 'fc_' + Math.random().toString(36).slice(2, 12),
+        factoryName: fd.get('factoryName').trim(),
+        gstin: fd.get('gstin').trim(),
+        email,
+        phone: fd.get('phone').trim(),
+        password: fd.get('password'),
+        address: fd.get('address').trim(),
+        preferredTruckTypes: fd.get('preferredTruckTypes'),
+      };
+      const list = loadFactories();
+      list.push(factory);
+      saveFactories(list);
+      const bookings = loadBookings();
+      sampleBookingsForFactory(factory).forEach((b) => bookings.push(b));
+      saveBookings(bookings);
+      setSession(email);
+      toast('Registration successful! Sample bookings added.', 'ok');
+      location.hash = '#/dashboard/overview';
+    };
+
+    document.getElementById('form-login').onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btnText = document.getElementById('login-btn-text');
+      const spin = document.getElementById('login-spinner');
+      btnText.classList.add('invisible');
+      spin.classList.remove('hidden');
+      spin.classList.add('flex');
+      await new Promise((r) => setTimeout(r, 900));
+      const f = getFactoryByEmail(email);
+      if (!f || f.password !== password) {
+        spin.classList.add('hidden');
+        spin.classList.remove('flex');
+        btnText.classList.remove('invisible');
+        toast('Invalid email or password.', 'error');
+        return;
+      }
+      setSession(email);
+      spin.classList.add('hidden');
+      spin.classList.remove('flex');
+      btnText.classList.remove('invisible');
+      toast('Login successful. Welcome back!', 'ok');
+      location.hash = '#/dashboard/overview';
+    };
+
+    function logout() {
+      setSession(null);
+      stopMapSim();
+      toast('Logged out.', 'ok');
+      location.hash = '#/';
+    }
+    document.getElementById('btn-logout').onclick = logout;
+    document.getElementById('m-btn-logout').onclick = logout;
+
+    document.querySelectorAll('.dash-nav').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        location.hash = '#/dashboard/' + btn.getAttribute('data-dash-tab');
+      });
+    });
+    document.querySelectorAll('.m-dash-nav').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('mobile-drawer').classList.add('hidden');
+        location.hash = '#/dashboard/' + btn.getAttribute('data-dash-tab');
+      });
+    });
+
+    document.getElementById('mobile-menu-btn').onclick = () => {
+      document.getElementById('mobile-drawer').classList.remove('hidden');
+    };
+    document.querySelectorAll('[data-close-drawer]').forEach((el) => {
+      el.addEventListener('click', () => document.getElementById('mobile-drawer').classList.add('hidden'));
+    });
+
+    /* ---------- Boot ---------- */
+    if (!location.hash || location.hash === '#') location.hash = '#/';
+    navigate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+.stats {
+  background: #e0f2fe;
+  border-block: 1px solid #bae6fd;
+}
+
+.stats__inner {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .stats__inner {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.stats__item {
+  padding: 1.25rem;
+}
+
+.stats__value {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 800;
+  color: var(--color-primary);
+  letter-spacing: -0.02em;
+}
+
+.stats__label {
+  margin: 0.35rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-text-gray);
+}

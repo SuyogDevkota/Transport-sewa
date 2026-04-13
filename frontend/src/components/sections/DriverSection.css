@@ -1,0 +1,65 @@
+.driver-section {
+  background: linear-gradient(180deg, #f1f5f9 0%, var(--color-bg-light) 100%);
+}
+
+.driver-section__inner {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+
+@media (min-width: 768px) {
+  .driver-section__inner {
+    grid-template-columns: 1.2fr 0.8fr;
+  }
+}
+
+.driver-section__title {
+  text-align: left;
+}
+
+.driver-section__text {
+  margin: 0.75rem 0 0;
+  color: var(--color-text-gray);
+  line-height: 1.6;
+  max-width: 520px;
+}
+
+.driver-section__note {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text-dark);
+}
+
+.driver-section__btn {
+  margin-top: 1.25rem;
+  opacity: 0.85;
+}
+
+.driver-section__qr {
+  padding: 1.5rem;
+  text-align: center;
+  max-width: 280px;
+  justify-self: center;
+}
+
+.driver-section__qr-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--color-secondary);
+  margin: 0 auto 0.75rem;
+}
+
+.driver-section__qr-box {
+  display: inline-block;
+  padding: 0.5rem;
+  border-radius: 12px;
+  border: 2px dashed #cbd5e1;
+  background: var(--color-white);
+}
+
+.driver-section__qr-caption {
+  margin: 0.75rem 0 0;
+  font-size: 0.75rem;
+  color: var(--color-text-gray);
+}
